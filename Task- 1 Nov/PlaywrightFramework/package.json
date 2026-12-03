@@ -1,0 +1,19 @@
+{
+  "name": "vwo-playwright-framework",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:headless": "playwright test --headed=false",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "@types/node": "latest",
+    "allure-playwright": "latest",
+    "dotenv": "^18.0.10",
+    "typescript": "latest"
+  }
+}
