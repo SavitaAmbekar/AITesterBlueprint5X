@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: Arial, sans-serif; background: #eaf1fb; }
+.shell { min-height: 100vh; display: flex; gap: 40px; align-items: center; justify-content: center; padding: 30px; }
+.panel { width: 430px; min-height: 820px; border: 4px solid #111; border-radius: 28px; background: white; padding: 24px; text-align: center; }
+.main-panel { display: flex; flex-direction: column; align-items: center; }
+h1 { font-size: 34px; margin: 10px 0 28px; }
+.reply-box { width: 100%; height: 560px; border: 3px solid #111; border-radius: 22px; overflow: auto; display: flex; justify-content: center; align-items: center; padding: 18px; }
+.reply-box:has(.markdown) { display: block; text-align: left; }
+.markdown { font-size: 12px; line-height: 1.35; }
+.markdown table { width: 100%; border-collapse: collapse; }
+.markdown th, .markdown td { border: 1px solid #777; padding: 5px; }
+.prompt-row { display: flex; gap: 8px; width: 100%; margin-top: 24px; }
+.prompt-row input { flex: 1; min-width: 0; border: 3px solid #111; border-radius: 12px; padding: 12px; font-size: 16px; }
+button { border: 3px solid #111; border-radius: 12px; background: white; padding: 12px 14px; cursor: pointer; font-size: 16px; }
+button:disabled { opacity: .6; }
+.nav { margin-top: auto; }
+.settings-panel { display: flex; flex-direction: column; align-items: center; height: auto; min-height: 820px; }
+.settings-card { width: 92%; border: 3px solid #111; border-radius: 18px; margin-bottom: 16px; padding: 18px; min-height: 180px; text-align: left; }
+.settings-card h2 { margin-top: 0; }
+.settings-card a { color: #1677ff; }
+.settings-card label { display: block; margin: 8px 0 4px; font-size: 13px; }
+.settings-card input { display: block; width: 100%; border: 2px solid #ccc; border-radius: 8px; padding: 9px; margin-bottom: 6px; }
+.settings-card button { display: block; margin: 10px auto 0; }
+.llm-section { margin-bottom: 14px; }
+.env-upload { min-height: auto; }
+.env-upload small { display: block; line-height: 1.4; color: #555; }
+.error { color: #b00020; }
+.status { border: 1px solid #777; padding: 10px; width: 92%; border-radius: 8px; }
+@media (max-width: 900px) { .shell { flex-direction: column; } .panel { width: min(430px, 100%); min-height: 700px; } }
