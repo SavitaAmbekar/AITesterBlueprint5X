@@ -108,6 +108,10 @@ Browser (React)
 - **Configuration:** local backend reads the parent `.env`; browser-entered/uploaded values are sent with the action and not persisted in browser storage.
 - **Deployment:** Vercel project root is `TestPlan-Agent-15Nov/VIBE_CODING/Intelligent_AI_Test_Plan_Agent/02_Implementation`; build command is `npm run build`, output directory is `dist`.
 
+## Deployment reference
+
+- **Vercel deployment dashboard:** [View project deployments](https://vercel.com/savitaambekar27-8283/savita-ai5x-vibe-coding-agent/deployments). Sign in to Vercel to view deployment status and logs.
+
 The generation flow is:
 
 1. User enters a Jira issue key.
