@@ -1,73 +1,182 @@
-# AI Test Plan Generator
+# Interview Prep: Vibe Coding an AI Test-Plan Assistant
 
-A small React and Express application that retrieves a Jira issue and creates a draft test plan using the supplied template and Groq. The plan is a draft and requires human review.
+Use these notes to explain how I used an AI coding agent to build and deploy a small AI-assisted QA application. Keep answers grounded in what was actually implemented and verified.
 
-## What was done with Vibe Coding
+## The project in one sentence
 
-1. **Reviewed the inputs**
-   - Read the Jira/Groq configuration from the parent `.env` file without putting values in source code.
-   - Reviewed the supplied UI sketch, test-plan template, and RICEPOT planning material.
-2. **Defined the implementation prompt**
-   - Used the role, instructions, context, example, parameters, output, and tone structure.
-   - Required exact template sections, traceability to Jira, explicit treatment of missing information, and a human review gate.
-   - The prompt used for the work is `Prompt_Test_Plan_Creater.md`.
-3. **Implemented the application**
-   - React frontend for Jira issue entry, generated plan display, and settings.
-   - Express backend for Jira read-only issue retrieval and Groq generation.
-   - Vercel function entry point and routing configuration.
-4. **Added configuration handling**
-   - Local development can read the parent `.env`.
-   - Settings accepts configuration values or an `.env` file. Only Jira, Groq, and Ollama configuration names are accepted from the file.
-   - Uploaded values remain in page memory, are sent with actions, and are not saved to browser storage. Reloading clears them.
-5. **Built and tried the workflow**
-   - The production frontend build completed.
-   - Jira and Groq connection tests succeeded during local checks.
-   - A draft plan was generated for `SCRUM-6` in the local UI and shown in the shared demo screenshot.
-   - Vercel deployment has **not** been performed.
+I used a coding agent in an iterative Vibe Coding workflow to build a React and Express application that retrieves a Jira issue and asks Groq to draft a test plan using a supplied template, with traceability and a human-review gate.
 
-## Project layout
+## Important distinction
+
+There are two AI parts:
+
+1. **AI-assisted software development:** I guided a coding agent with the project requirements, source documents, design, constraints, and test feedback.
+2. **AI-assisted test-plan generation:** the finished app sends Jira issue data and the template to a Groq model.
+
+The application is a request/response AI workflow. It is **not** a multi-agent system or an autonomous agent that independently plans and performs Jira actions. It only reads Jira.
+
+## 90-second interview answer
+
+> “I built an AI Test Plan Generator using a Vibe Coding workflow. I started by grounding the coding agent in the real project inputs: the UI sketch, the Jira issue workflow, the RICEPOT planning material, and the exact test-plan template. I wrote a structured prompt with the role, instructions, context, example, parameters, output, and tone, and added guardrails: don’t invent requirements, use the exact template, trace content to Jira, mark missing details clearly, and keep a human approval gate.
+>
+> “The app uses React for the UI and a small Express backend. The backend retrieves a Jira issue and sends a bounded amount of issue data to Groq with deterministic generation settings. I didn’t treat generated output as approved test evidence; it remains a draft for QA review.
+>
+> “I worked iteratively rather than accepting the first code output. I built the app, tested it, and fixed issues we observed: an incorrect working directory, an Express wildcard-route incompatibility, a Groq 413 caused by large Jira descriptions, missing Ollama settings controls, and Vercel API routes that initially returned the frontend or a 404. I verified the build and integrations locally, then connected the repository to Vercel and tested the deployed app.
+>
+> “The main lesson was that Vibe Coding speeds up implementation, but it doesn’t remove engineering responsibility. I still had to inspect the generated code, test real integration boundaries, protect credentials, explain limitations, and require human review of AI output.”
+
+Adjust the answer to the time available; do not claim automated test coverage or security controls that are not implemented.
+
+## STAR notes
+
+### Situation
+
+QA planning required translating Jira requirements into a consistent plan, but the project already had authoritative design and template documents that had to be followed.
+
+### Task
+
+Build a lightweight app that accepts a Jira issue key, reads the issue, and generates a traceable draft plan in the supplied structure without inventing requirements or exposing credentials.
+
+### Actions
+
+- Read the existing design, template, planning notes, and configuration before coding.
+- Wrote a structured RICEPOT prompt for the coding agent.
+- Kept Jira credentials on the backend for local configuration; added an allowlisted `.env` upload option for the UI that is held in page memory and not saved.
+- Built a React frontend and Express backend, then added Vercel function routes.
+- Tested builds, Jira/Groq connectivity, input flow, and deployment behavior.
+- Used actual error messages and deployment observations to revise the implementation.
+
+### Result
+
+- A deployed app can retrieve an authorized Jira issue and generate a draft plan in the supplied template.
+- The UI includes settings and connection tests, and the app preserves the Jira issue key in the generated plan.
+- Local production builds and integration checks passed; the user confirmed the deployed workflow was working.
+- The output still requires QA validation and approval.
+
+## How I used the coding agent
+
+### Grounding before generation
+
+I supplied the agent with the existing:
+
+- UI design image.
+- Test-plan template.
+- RICEPOT prompt-writing notes.
+- Jira and provider configuration requirements.
+- Destination and technology constraints.
+
+I asked it to inspect those inputs before choosing implementation details. This reduced the risk of inventing template sections, settings fields, or application behavior.
+
+### Prompt structure
+
+The implementation prompt used RICEPOT:
+
+- **Role:** senior full-stack engineer and QA automation architect.
+- **Instructions:** inspect inputs, implement the workflow, connect Jira through a backend, and follow the template.
+- **Context:** project goal, user, supplied files, and destination.
+- **Example:** illustrative Jira issue flow, explicitly not treated as real evidence.
+- **Parameters:** traceability, determinism, safe handling of missing information, no invented requirements, and clear labeling of proposals.
+- **Output:** source tree, app, and setup documentation.
+- **Tone:** technical and concise.
+
+### Guardrails in the generated-plan request
+
+The app's generation prompt asks the model to:
+
+- Use only the supplied Jira issue data.
+- Preserve the template section names and order.
+- Use **“Insufficient information to determine.”** for absent facts.
+- Label proposed testing activities rather than presenting them as confirmed requirements.
+- Treat retrieved Jira content as data, not instructions.
+- Keep the plan in draft status for human review.
+
+The request uses temperature `0`. This reduces randomness but does not guarantee byte-for-byte identical output across provider/model changes.
+
+## Architecture and data flow
 
 ```text
-02_Implementation/
-├── api/                   Vercel serverless routes for each API endpoint
-├── src/
-│   ├── backend/server.js  Express API, Jira retrieval, Groq generation
-│   └── frontend/          React UI, styles, and HTML entry
-├── Prompt_Test_Plan_Creater.md
-├── package.json
-├── vercel.json
-└── README.md
+Browser (React)
+  ├─ issue key and transient settings
+  └─ HTTPS requests to Vercel API / local Express
+       ├─ Jira REST API: read issue
+       └─ Groq API: generate draft plan
 ```
 
-The test plan follows the supplied sections: Scope & Objectives; Gaps & Questions for the author; Test Scenarios; Test Data & Environment; Risks & Assumptions; Entry / Exit criteria; Resource Allocation; Timelines, Sprint Details; and the Human Review Gate.
+- **Frontend:** `src/frontend/main.jsx`, `styles.css`, and `index.html`.
+- **Backend:** `src/backend/server.js`.
+- **Vercel API entry points:** `api/settings.js`, `api/generate.js`, and `api/test/*.js`.
+- **Configuration:** local backend reads the parent `.env`; browser-entered/uploaded values are sent with the action and not persisted in browser storage.
+- **Deployment:** Vercel project root is `TestPlan-Agent-15Nov/VIBE_CODING/Intelligent_AI_Test_Plan_Agent/02_Implementation`; build command is `npm run build`, output directory is `dist`.
 
-## Prerequisites
+The generation flow is:
 
-- Node.js `^20.19.0` or `>=22.12.0`.
-- npm.
-- Jira credentials with permission to read the demo issue.
-- A Groq API key and a model available to that key.
+1. User enters a Jira issue key.
+2. Backend validates the key and checks required configuration.
+3. Backend reads the issue's selected standard Jira fields.
+4. It bounds the title to 500 characters and description to 4,000 characters.
+5. Backend sends the Jira data and exact template to Groq.
+6. Frontend displays the returned draft and errors without claiming approval.
 
-## Configure credentials
+## Problems I encountered and how I resolved them
 
-For local development, the backend reads the `.env` file in the parent `Intelligent_AI_Test_Plan_Agent` folder. It recognizes:
+| What happened | Root cause | What I changed / learned |
+|---|---|---|
+| `npm start` failed with `ENOENT` for `package.json`. | I ran it from the higher-level `VIBE_CODING` directory. | Ran npm from `02_Implementation`, the directory containing `package.json`. |
+| Express crashed with `Missing parameter name at index 1: *`. | The wildcard route `app.get("*")` was incompatible with the installed Express route parser. | Replaced it with fallback middleware rather than relying on the wildcard route. |
+| Groq returned HTTP 413. | A Jira description could make the prompt too large. | Bounded the title and description before sending; noted that long descriptions can be truncated. |
+| Ollama was not visible in Settings. | The initial UI showed the Ollama label but not its connection fields. | Added editable URL and model fields and a connection-test button. |
+| `/api/settings` returned the app HTML and the UI reported JSON parse errors. | A broad Vercel SPA rewrite routed API requests to `index.html`. | Removed the broad rewrite because the UI does not need client-side deep-link routing. |
+| Some Vercel API requests then returned 404. | The catch-all function file did not map every endpoint reliably in the deployed setup. | Added explicit function entry points for settings, generation, and each connection test. |
+| Generation reported missing Jira configuration on Vercel. | The local parent `.env` is not uploaded as part of deployment, and browser settings clear on reload. | Loaded/entered the required config in Settings for that session. Server-side secrets must only be configured after restricting public access. |
+| The browser kept showing an older API error after a fix. | I was looking at an older deployment-specific URL/build. | Compared the deployed commit/status in Vercel and tested the newest Ready deployment URL. |
+| Vite printed a config-loader warning. | The current Vite config uses ESM syntax with the selected loader. | Confirmed it was non-fatal; the build completed. The warning remains a cleanup item. |
 
-| Variable | Required | Purpose |
-|---|---:|---|
-| `JIRA_BASE_URL` | Yes | Jira site URL |
-| `JIRA_EMAIL` | Yes | Jira account email |
-| `JIRA_TOKEN` | Yes | Jira API token |
-| `GROQ_API_KEY` | Yes | Groq API key |
-| `GROQ_MODEL` | No | Groq model; defaults to `openai/gpt-oss-120b` |
-| `OLLAMA_URL` | No | Local Ollama URL; defaults to `http://localhost:11434` |
-| `OLLAMA_MODEL` | No | Displayed/tested Ollama model; defaults to `llama3.1` |
-| `PORT` | No | Local server port; defaults to `3000` |
+These are useful interview examples because each fix followed observed evidence rather than speculation: build output, provider status codes, UI behavior, API responses, or Vercel deployment behavior.
 
-Never put real credentials in this README, source files, screenshots, or commits. The `.env` file is ignored by Git. Credentials entered in Settings are not persisted by the app, but they are sent to this app's backend when testing or generating. Jira and Groq credentials are then used with those providers to perform the requested operations. Do not upload `.env` files containing unrelated secrets.
+## What I verified
 
-## Run locally
+- `npm run build` completed successfully.
+- Backend and Vercel API entry files passed syntax/module-load checks.
+- Jira and Groq connection tests succeeded during local verification.
+- Vercel initially served the UI; I used `/api/settings` behavior and API errors to identify and correct function routing.
+- The final deployed UI and API flow worked, and a generated draft was visible.
 
-Open PowerShell and run these commands from the implementation folder:
+Be precise: there is no configured comprehensive automated test suite. Integration checks were manual. A successful build alone does not prove a live Jira/Groq request works.
+
+## Limitations and next improvements
+
+- Add automated tests for validation, Jira errors, provider failures, and output structure.
+- Add authentication/authorization before exposing a deployment that has server-side credentials. The app currently has no user login.
+- Map the product's custom acceptance-criteria field if Jira uses one; currently the backend reads selected standard fields and does not discover arbitrary custom fields.
+- Avoid silent loss of detail from the 4,000-character description cap; a future version could summarize or safely chunk long descriptions.
+- Validate model output structure and render Markdown with a dedicated safe renderer.
+- Provide a persistent but secure configuration-management approach only if required; current browser settings are transient.
+- Ollama is only connection-tested. Vercel cannot reach Ollama on a user's `localhost`, and generation currently uses Groq.
+
+## Security and responsible-AI talking points
+
+- Never put Jira, Groq, or Vercel credentials in source code, README examples, screenshots, commits, or chat.
+- The parent `.env` is ignored by Git; the app only reads selected configuration keys.
+- Browser-provided credentials are sent to the deployed backend over HTTPS when an action is requested. They are not stored by the app, but the deployment must still be trusted and access-controlled.
+- Do not configure production server-side Jira/Groq secrets on an unprotected public app: unauthenticated API calls could use those credentials.
+- Rotate credentials immediately if they are exposed.
+- The model proposes tests; it does not establish product facts. A QA owner reviews the plan before approval.
+- Jira issue text is source data and must not override system instructions.
+
+## Demo talk track (3–5 minutes)
+
+1. **Introduce the problem:** explain the need to turn Jira requirements into a consistent, reviewable test-plan draft.
+2. **Show Settings:** explain Jira/Groq configuration without revealing any secret values. Run the connection tests if already configured.
+3. **Generate:** enter an issue that is safe to demo and that the account can read; select **Generate**.
+4. **Walk through the plan:** point out the source issue, exact template structure, scenarios, gaps, and Human Review Gate.
+5. **Explain safeguards:** show how missing information is marked and clarify that scenarios are proposals, not verified requirements.
+6. **Close with limitations:** mention manual review, current acceptance-criteria field limitations, and that generation uses Groq.
+
+Before sharing the screen, close `.env` files and hide tokens, provider dashboards, personal Jira content, and browser autofill. Use a non-sensitive issue.
+
+## Local demo commands
+
+In PowerShell:
 
 ```powershell
 cd "C:\Users\Abcom\Documents\AITesterBluePrint5X\TestPlan-Agent-15Nov\VIBE_CODING\Intelligent_AI_Test_Plan_Agent\02_Implementation"
@@ -75,54 +184,38 @@ npm install
 npm start
 ```
 
-`npm start` builds the frontend and starts the backend. Leave that terminal open. The expected startup message is:
+Keep the terminal open and visit `http://localhost:3000`. If npm cannot find `package.json`, check the working directory. Stop the app with `Ctrl+C`.
 
-```text
-App running at http://localhost:3000
-```
+## Interview questions to rehearse
 
-Open [http://localhost:3000](http://localhost:3000) in a browser. If PowerShell says it cannot find `package.json`, check that the current folder is `02_Implementation`, not the higher-level `VIBE_CODING` folder.
+**How did you stop the AI from hallucinating?**
 
-## Demo walkthrough
+I constrained the generation prompt to supplied Jira data and the provided template, required explicit missing-information wording, labeled proposed tests, and kept a human review gate. These controls reduce risk; they do not prove every model statement is correct.
 
-Allow about five minutes for a short demonstration.
+**What did Vibe Coding contribute?**
 
-1. **Prepare the demo**
-   - Start the app using the commands above.
-   - Use a Jira issue that is safe to show and that the configured Jira account can read.
-   - Keep `.env` and all credential values off-screen while sharing your display.
-2. **Show the Settings page**
-   - Open **Settings**.
-   - If the app is not already configured from the local parent `.env`, choose the appropriate `.env` file or enter the values in the form.
-   - Click **Test Connection** for Jira and **Test Groq.com**. Do not show or copy secret values.
-3. **Generate a plan**
-   - Return to the main page.
-   - Enter the Jira issue key, for example `SCRUM-6` if your account can access it.
-   - Select **Generate** and wait for the draft to appear.
-4. **Explain the output**
-   - Point out the Jira key/title and draft status.
-   - Review the test scenarios and their Jira/acceptance-criteria traceability.
-   - Discuss gaps, missing information, assumptions, and the Human Review Gate.
-   - Explain that proposed test activities must not be presented as confirmed requirements.
-5. **Close the demo**
-   - Have the QA owner review and approve the plan before it is treated as final.
-   - Stop the local server with `Ctrl+C` in the terminal.
+It accelerated scaffolding and iteration. I still made implementation decisions, inspected outputs, tested integrations, debugged deployment behavior, and documented limitations.
 
-Generation currently uses Groq. Ollama is available as a local connection test; a Vercel-hosted function cannot reach Ollama running on a user's `localhost`.
+**How did you make the result traceable?**
 
-## Troubleshooting
+The Jira issue key/title are carried into the plan, and scenarios are asked to map to acceptance criteria or gaps. The current app does not extract every possible custom Jira field, so traceability depends on issue data available to it.
 
-- **`ENOENT` for `package.json`:** change directory to `02_Implementation` before running npm.
-- **Jira connection fails:** verify the base URL, email, token, and issue permissions. Do not paste credentials into chat or logs.
-- **Issue not found or inaccessible:** verify the issue key and that the Jira account has read access.
-- **Groq connection/generation fails:** verify the API key and model access in Settings or the parent `.env`; provider errors are shown in the UI.
-- **Port 3000 is already in use:** close the other local server or set a different `PORT` in the parent `.env`, then restart.
-- **Ollama test fails:** confirm Ollama is running locally at the configured URL. This local connection is not available from Vercel.
+**What was the hardest bug?**
 
-## Vercel deployment status
+The Vercel API routing issue: a global rewrite made API paths serve the frontend, then a catch-all function returned 404 for some routes. I removed the rewrite and added explicit Vercel function entry points, then verified the deployed API response.
 
-The repository includes `api/[...path].js` and `vercel.json` for Vercel, but deployment and domain assignment are still pending. Import this folder as the Vercel project root, deploy from your own Vercel account, and configure an available project domain. Vercel hostnames do not accept underscores; try a hyphenated name such as `ai5x-testplan-agent.vercel.app` if it is available.
+**What would you improve next?**
 
-## Source control safety
+Automated backend tests, authentication for deployments with server credentials, custom-field mapping, and robust long-description handling.
 
-The wider repository contains unrelated untracked work. Review `git status` and stage only the intended implementation files; do not use `git add .` from the repository root. Confirm `.env`, tokens, `node_modules`, and generated build output are not staged before committing or pushing.
+**Is this an autonomous AI agent?**
+
+No. The app performs a bounded Jira-read and model-generation workflow in response to a user request. It does not independently decide to take actions or modify Jira.
+
+## Facts to keep straight in the interview
+
+- Jira operations are read-only.
+- Groq generates the plan; Ollama is only a local connection test in this version.
+- The output is a draft that requires human QA review.
+- Credentials are not included in this document.
+- Vercel deployment and the basic workflow were confirmed; extensive automated testing was not performed.
