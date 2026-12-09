@@ -29,7 +29,7 @@ A small React and Express application that retrieves a Jira issue and creates a 
 
 ```text
 02_Implementation/
-├── api/[...path].js       Vercel serverless API entry
+├── api/                   Vercel serverless routes for each API endpoint
 ├── src/
 │   ├── backend/server.js  Express API, Jira retrieval, Groq generation
 │   └── frontend/          React UI, styles, and HTML entry
