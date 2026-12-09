@@ -2,6 +2,15 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 
+async function responseData(response) {
+  const text = await response.text();
+  try {
+    return text ? JSON.parse(text) : { error: `API returned an empty response (${response.status}).` };
+  } catch {
+    return { error: `API returned a non-JSON response (${response.status}). Check the Vercel API deployment.` };
+  }
+}
+
 function App() {
   const [page, setPage] = useState("main");
   const [issue, setIssue] = useState("");
@@ -64,7 +73,7 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ issueKey: issue, config: requestConfig() })
       });
-      const data = await response.json();
+      const data = await responseData(response);
       if (!response.ok) throw new Error(data.error || "Generation failed");
       setPlan(data.plan);
     } catch (err) {
@@ -82,7 +91,7 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...ollama, config: requestConfig() })
       });
-      const data = await response.json();
+      const data = await responseData(response);
       setStatus(response.ok ? data.message : data.error);
     } catch (err) {
       setStatus(err.message);
